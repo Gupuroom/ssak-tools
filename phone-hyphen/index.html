@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전화번호 하이픈 일괄 정리 — 여러 개 한 번에 010-1234-5678 형식으로 | 싹정리</title>
+<meta name="description" content="전화번호 목록을 붙여넣으면 하이픈(-)을 한 번에 넣어 줍니다. 엑셀에서 사라진 맨 앞 0 복원, +82 변환, 중복 제거, 잘못된 번호 표시까지. 서버로 전송하지 않습니다.">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "입력한 전화번호가 서버에 저장되나요?",
+     "acceptedAnswer": {"@type": "Answer", "text": "아니요. 모든 처리는 브라우저 안에서 이루어지며 입력한 번호는 어디로도 전송되지 않습니다."}},
+    {"@type": "Question", "name": "엑셀에서 맨 앞 0이 사라진 번호도 되나요?",
+     "acceptedAnswer": {"@type": "Answer", "text": "네. 1012345678처럼 0이 빠진 번호는 010-1234-5678로 복원합니다."}},
+    {"@type": "Question", "name": "결과를 엑셀에 붙여넣으면 다시 0이 사라져요.",
+     "acceptedAnswer": {"@type": "Answer", "text": "하이픈이 들어간 형식은 엑셀이 텍스트로 인식해 0이 유지됩니다. 숫자만 형식을 쓸 때는 붙여넣기 전에 셀 서식을 텍스트로 바꾸세요."}}
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../">싹정리</a>
+    <nav><a href="../">전체 도구</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <h1>전화번호 하이픈 일괄 정리</h1>
+  <p class="lead">형식이 제각각인 전화번호 목록을 붙여넣으면 한 번에 같은 형식으로 맞춰 줍니다.</p>
+
+  <section class="tool" aria-label="전화번호 정리 도구">
+    <div class="panes">
+      <div class="pane">
+        <label for="input">전화번호 붙여넣기 (한 줄에 하나)</label>
+        <textarea id="input" spellcheck="false" placeholder="01012345678&#10;1098765432&#10;+82 10-5555-6666&#10;02 123 4567&#10;031)123-4567"></textarea>
+      </div>
+      <div class="pane">
+        <label for="output">정리된 결과</label>
+        <textarea id="output" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="options">
+      <label>형식
+        <select id="format">
+          <option value="hyphen">010-1234-5678</option>
+          <option value="digits">01012345678</option>
+          <option value="dot">010.1234.5678</option>
+          <option value="space">010 1234 5678</option>
+          <option value="intl">+82 10-1234-5678</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="dedupe"> 중복 번호 제거</label>
+      <label><input type="checkbox" id="dropInvalid"> 잘못된 번호는 결과에서 빼기</label>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="copy">결과 복사</button>
+      <button type="button" id="sample">예시 넣기</button>
+      <button type="button" id="clear">지우기</button>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="warn" id="warn" hidden></div>
+    <p class="privacy">입력한 번호는 내 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.</p>
+  </section>
+
+  <h2>이런 번호를 정리합니다</h2>
+  <table>
+    <thead><tr><th>붙여넣은 값</th><th>결과</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>01012345678</code></td><td><code>010-1234-5678</code></td><td>하이픈 없는 휴대폰 번호</td></tr>
+      <tr><td><code>1012345678</code></td><td><code>010-1234-5678</code></td><td>엑셀에서 맨 앞 0이 사라진 번호</td></tr>
+      <tr><td><code>+82 10 1234 5678</code></td><td><code>010-1234-5678</code></td><td>국가번호가 붙은 번호</td></tr>
+      <tr><td><code>02)123.4567</code></td><td><code>02-123-4567</code></td><td>괄호, 점, 공백이 섞인 번호</td></tr>
+      <tr><td><code>0311234567</code></td><td><code>031-123-4567</code></td><td>지역번호 유선전화</td></tr>
+      <tr><td><code>15881234</code></td><td><code>1588-1234</code></td><td>대표번호</td></tr>
+      <tr><td><code>07012345678</code></td><td><code>070-1234-5678</code></td><td>인터넷전화, 050 안심번호, 080 수신자부담</td></tr>
+    </tbody>
+  </table>
+
+  <h2>사용 방법</h2>
+  <p>엑셀이나 구글 시트에서 전화번호 열을 복사해 왼쪽 칸에 붙여넣으면 오른쪽에 바로 결과가 나옵니다. 줄 순서가 그대로 유지되므로 <strong>결과 복사</strong>를 누른 뒤 원래 열에 그대로 붙여넣으면 됩니다. 자릿수가 맞지 않는 번호는 고치지 않고 그대로 두며, 아래에 몇 번째 줄인지 알려 드립니다.</p>
+
+  <h2>자주 묻는 질문</h2>
+  <h3>입력한 전화번호가 서버에 저장되나요?</h3>
+  <p>아니요. 모든 처리는 브라우저 안에서 이루어지며 입력한 번호는 어디로도 전송되지 않습니다. 인터넷 연결을 끊은 상태에서도 그대로 동작합니다.</p>
+  <h3>엑셀에서 맨 앞 0이 사라진 번호도 되나요?</h3>
+  <p>네. <code>1012345678</code>처럼 0이 빠진 번호는 <code>010-1234-5678</code>로 복원합니다.</p>
+  <h3>결과를 엑셀에 붙여넣으면 다시 0이 사라져요.</h3>
+  <p>하이픈이 들어간 형식은 엑셀이 텍스트로 인식해 0이 유지됩니다. <strong>숫자만</strong> 형식을 쓸 때는 붙여넣기 전에 셀 서식을 텍스트로 바꾸세요.</p>
+  <h3>한 번에 몇 개까지 되나요?</h3>
+  <p>개수 제한은 없습니다. 수만 줄도 바로 처리됩니다.</p>
+</main>
+<footer class="site-footer"><div class="wrap">© 싹정리</div></footer>
+
+<script src="../assets/phone.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('input'), output = $('output'), status = $('status'), warn = $('warn');
+
+  function run() {
+    var r = PhoneFormat.formatAll(input.value, {
+      format: $('format').value,
+      dedupe: $('dedupe').checked,
+      dropInvalid: $('dropInvalid').checked
+    });
+    output.value = r.output;
+    if (!input.value.trim()) { status.textContent = ''; warn.hidden = true; return; }
+    var msg = r.ok + '개 정리';
+    if (r.restoredZero) msg += ' · 맨 앞 0 복원 ' + r.restoredZero + '개';
+    if (r.duplicates) msg += ' · 중복 제거 ' + r.duplicates + '개';
+    status.textContent = msg;
+    if (r.invalid.length) {
+      warn.textContent = '';
+      var p = document.createElement('strong');
+      p.textContent = '확인이 필요한 번호 ' + r.invalid.length + '개';
+      var ul = document.createElement('ul');
+      r.invalid.slice(0, 20).forEach(function (x) {
+        var li = document.createElement('li');
+        li.textContent = x.line + '번째 줄: ' + x.value;
+        ul.appendChild(li);
+      });
+      warn.appendChild(p); warn.appendChild(ul);
+      if (r.invalid.length > 20) {
+        var more = document.createElement('div');
+        more.textContent = '외 ' + (r.invalid.length - 20) + '개';
+        warn.appendChild(more);
+      }
+      warn.hidden = false;
+    } else {
+      warn.hidden = true;
+    }
+  }
+
+  input.addEventListener('input', run);
+  ['format', 'dedupe', 'dropInvalid'].forEach(function (id) { $(id).addEventListener('change', run); });
+
+  $('sample').addEventListener('click', function () {
+    input.value = ['01012345678', '1098765432', '+82 10-5555-6666', '02 123 4567', '031)123-4567', '15881234', '010-1234-5678', '0101234'].join('\n');
+    run();
+  });
+  $('clear').addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+  $('copy').addEventListener('click', function () {
+    if (!output.value) return;
+    var done = function () { status.textContent = '복사했습니다'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(output.value).then(done, function () { output.select(); document.execCommand('copy'); done(); });
+    } else { output.select(); document.execCommand('copy'); done(); }
+  });
+})();
+</script>
+</body>
+</html>
